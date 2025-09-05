@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TipKit
 
 struct ContentView: View {
 
@@ -20,6 +21,8 @@ struct ContentView: View {
 
     @State var startingCurrency: Currency = .silverPiece
     @State var convertedCurrency: Currency = .goldPiece
+    
+    let currencyTip = CurrencyTip()
 
     var body: some View {
         ZStack {
@@ -51,23 +54,13 @@ struct ContentView: View {
                         .padding(.bottom, -5)
                         .onTapGesture {
                             showSelectCurrency.toggle()
+                            currencyTip.invalidate(reason: .actionPerformed)
                         }
-                        .onChange(of: startingCurrency) {
-                            leftCurencyAmount = convertedCurrency.convert(rightCurrencyAmount, to: startingCurrency)
-                        }
+                        .popoverTip(currencyTip, arrowEdge: .bottom)
 
                         TextField("Amount", text: $leftCurencyAmount)
                             .textFieldStyle(RoundedBorderTextFieldStyle())
                             .focused($leftTyping)
-                            .onChange(of: leftCurencyAmount) {
-                                if leftTyping {
-                                    rightCurrencyAmount =
-                                        startingCurrency.convert(
-                                            leftCurencyAmount,
-                                            to: convertedCurrency
-                                        )
-                                }
-                            }
                     }
                     .padding()
 
@@ -89,34 +82,19 @@ struct ContentView: View {
                         .padding(.bottom, -5)
                         .onTapGesture {
                             showSelectCurrency.toggle()
-                        }
-                        .onChange(of: convertedCurrency) {
-                            rightCurrencyAmount = startingCurrency.convert(leftCurencyAmount, to: convertedCurrency)
+                            currencyTip.invalidate(reason: .actionPerformed)
                         }
 
                         TextField("Amount", text: $rightCurrencyAmount)
                             .textFieldStyle(RoundedBorderTextFieldStyle())
                             .multilineTextAlignment(.trailing)
                             .focused($rightTyping)
-                            .onChange(of: rightCurrencyAmount) {
-                                if rightTyping {
-                                    leftCurencyAmount = convertedCurrency.convert(rightCurrencyAmount, to: startingCurrency)
-                                }
-                            }
                     }
                     .padding()
                 }
                 .background(Color.black.opacity(0.5))
                 .clipShape(.capsule)
-                .sheet(
-                    isPresented: $showSelectCurrency,
-                    content: {
-                        SelectCurrencyView(
-                            startingCurrency: $startingCurrency,
-                            convertedCurrency: $convertedCurrency
-                        )
-                    }
-                )
+                .keyboardType(.decimalPad)
 
                 Spacer()
 
@@ -133,14 +111,54 @@ struct ContentView: View {
                             .foregroundStyle(.white)
                     }
                     .padding(.trailing)
-                    .sheet(isPresented: $showExchangeInfo) {
-                        ExchangeInfoView()
-                    }
-
                 }
 
             }
         }
+        .task {
+            try? Tips.configure()
+        }
+        .onChange(of: startingCurrency) {
+            leftCurencyAmount = convertedCurrency.convert(
+                rightCurrencyAmount,
+                to: startingCurrency
+            )
+        }
+        .onChange(of: convertedCurrency) {
+            rightCurrencyAmount = startingCurrency.convert(
+                leftCurencyAmount,
+                to: convertedCurrency
+            )
+        }
+        .onChange(of: leftCurencyAmount) {
+            if leftTyping {
+                rightCurrencyAmount =
+                    startingCurrency.convert(
+                        leftCurencyAmount,
+                        to: convertedCurrency
+                    )
+            }
+        }
+        .onChange(of: rightCurrencyAmount) {
+            if rightTyping {
+                leftCurencyAmount = convertedCurrency.convert(
+                    rightCurrencyAmount,
+                    to: startingCurrency
+                )
+            }
+        }
+        .sheet(isPresented: $showExchangeInfo) {
+            ExchangeInfoView()
+        }
+        .sheet(
+            isPresented: $showSelectCurrency,
+            content: {
+                SelectCurrencyView(
+                    startingCurrency: $startingCurrency,
+                    convertedCurrency: $convertedCurrency
+                )
+            }
+        )
     }
 }
 
