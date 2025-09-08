@@ -9,11 +9,12 @@ import SwiftUI
 
 enum Currency: Double, CaseIterable, Identifiable {
     
-    case copperPenny = 6400
-    case silverPenny = 64
-    case silverPiece = 16
-    case goldPenny = 4
-    case goldPiece = 1
+    case copperPenny = 640000
+    case silverPenny = 6400
+    case silverPiece = 1600
+    case goldPenny = 400
+    case goldPiece = 100
+    case goldBar = 1
     
     var id: Currency {
         self
@@ -31,6 +32,8 @@ enum Currency: Double, CaseIterable, Identifiable {
             return (.goldpenny, "Gold Penny")
         case .goldPiece:
             return (.goldpiece, "Gold Piece")
+        case .goldBar:
+            return (.goldbar, "Gold Bar")
         }
     }
     

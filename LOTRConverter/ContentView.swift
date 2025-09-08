@@ -22,7 +22,9 @@ struct ContentView: View {
     @State var startingCurrency: Currency = .silverPiece
     @State var convertedCurrency: Currency = .goldPiece
     
-    let currencyTip = CurrencyTip()
+    @State var currencyTip = CurrencyTip()
+    
+    var defaults = UserDefaults.standard
 
     var body: some View {
         ZStack {
@@ -41,56 +43,17 @@ struct ContentView: View {
                     .foregroundStyle(.white)
 
                 HStack {
-                    VStack {
-                        HStack {
-                            Image(startingCurrency.info.image)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 33)
-                            Text(startingCurrency.info.description)
-                                .font(.headline)
-                                .foregroundStyle(.white)
-                        }
-                        .padding(.bottom, -5)
-                        .onTapGesture {
-                            showSelectCurrency.toggle()
-                            currencyTip.invalidate(reason: .actionPerformed)
-                        }
+                    SelectCurrencyIconView(currency: $startingCurrency, currencyAmount: $leftCurencyAmount, showSelectCurrency: $showSelectCurrency, currencyTip: $currencyTip, isTyping: $leftTyping)
                         .popoverTip(currencyTip, arrowEdge: .bottom)
-
-                        TextField("Amount", text: $leftCurencyAmount)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                            .focused($leftTyping)
-                    }
-                    .padding()
 
                     Image(systemName: "equal")
                         .font(.largeTitle)
                         .foregroundStyle(.white)
                         .symbolEffect(.pulse)
 
-                    VStack {
-                        HStack {
-                            Image(convertedCurrency.info.image)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 33)
-                            Text(convertedCurrency.info.description)
-                                .font(.headline)
-                                .foregroundStyle(Color.white)
-                        }
-                        .padding(.bottom, -5)
-                        .onTapGesture {
-                            showSelectCurrency.toggle()
-                            currencyTip.invalidate(reason: .actionPerformed)
-                        }
-
-                        TextField("Amount", text: $rightCurrencyAmount)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                            .multilineTextAlignment(.trailing)
-                            .focused($rightTyping)
-                    }
-                    .padding()
+                    
+                    SelectCurrencyIconView(currency: $convertedCurrency, currencyAmount: $rightCurrencyAmount, showSelectCurrency: $showSelectCurrency, currencyTip: $currencyTip, isTyping: $rightTyping)
+                    
                 }
                 .background(Color.black.opacity(0.5))
                 .clipShape(.capsule)
@@ -123,12 +86,14 @@ struct ContentView: View {
                 rightCurrencyAmount,
                 to: startingCurrency
             )
+            defaults.set(startingCurrency.rawValue, forKey: "startingCurrency")
         }
         .onChange(of: convertedCurrency) {
             rightCurrencyAmount = startingCurrency.convert(
                 leftCurencyAmount,
                 to: convertedCurrency
             )
+            defaults.set(convertedCurrency.rawValue, forKey: "convertedCurrency")
         }
         .onChange(of: leftCurencyAmount) {
             if leftTyping {
@@ -159,6 +124,14 @@ struct ContentView: View {
                 )
             }
         )
+        .onAppear() {
+            startingCurrency = Currency(rawValue: defaults.double(forKey: "startingCurrency")) ?? .silverPiece
+            convertedCurrency = Currency(rawValue: defaults.double(forKey: "convertedCurrency")) ?? .goldPiece
+        }
+        .onTapGesture {
+            leftTyping = false
+            rightTyping = false
+        }
     }
 }
 
